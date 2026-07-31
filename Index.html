@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Moçambique: 100 Níveis de História</title>
+<style>
+    :root{
+        --verde: #009E60; --preto: #000; --amarelo: #FFD100;
+        --branco: #FFFFFF; --vermelho: #CE1126;
+    }
+    *{box-sizing: border-box; font-family: 'Segoe UI', sans-serif;}
+    body{
+        background: linear-gradient(135deg, var(--verde), var(--preto));
+        margin: 0; padding: 15px; min-height: 100vh; color: var(--branco);
+    }
+.container{ max-width: 900px; margin: auto; }
+.tela{ display: none; }.tela.ativa{ display: block; animation: fade 0.3s; }
+    @keyframes fade{ from{opacity:0} to{opacity:1} }
+
+.card{
+        background: var(--branco); color: var(--preto); border-radius: 20px;
+        padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+        border-top: 10px solid var(--vermelho);
+    }
+    h1,h2,h3{ color: var(--verde); text-align: center; margin: 5px 0 15px 0; }
+
+.btn{
+        background: var(--verde); color: var(--branco); border: none; padding: 16px;
+        border-radius: 12px; cursor: pointer; font-weight: bold; width: 100%; margin: 10px 0;
+        font-size: 1.1em; transition: 0.2s;
+    }
+.btn:hover{ background: #007a4a; transform: translateY(-2px); }
+.btn-amarelo{ background: var(--amarelo); color: var(--preto); }
+.btn-vermelho{ background: var(--vermelho); }
+
+    /* CAPITULOS E NIVEIS */
+.capitulo{
+        background: #f8f8f8; border-left: 8px solid var(--amarelo);
+        padding: 20px; border-radius: 15px; margin-bottom: 20px;
+    }
+.grid-niveis{
+        display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; margin-top: 15px;
+    }
+.nivel{
+        background: #e0e0e0; border: 3px solid #ccc; border-radius: 12px;
+        padding: 18px 5px; text-align: center; cursor: pointer; font-weight: bold;
+        position: relative; transition: 0.2s; font-size: 0.9em;
+    }
+.nivel:hover{ transform: scale(1.08); }
+.nivel.desbloqueado{ background: var(--branco); border-color: var(--verde); }
+.nivel.completo{ background: var(--verde); color: var(--branco); border-color: var(--verde); }
+.nivel.stars{ font-size: 1em; color: var(--amarelo); position: absolute; bottom: 4px; width: 100%; left: 0; }
+
+    /* JOGO */
+.hud{ display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 15px; font-size: 1.1em; }
+.barra{ height: 15px; background: #ddd; border-radius: 8px; overflow: hidden; }
+.progresso{ height: 100%; background: var(--amarelo); width: 0%; transition: 0.4s; }
+.opcoes button{
+        width: 100%; padding: 16px; margin: 10px 0; border: 3px solid var(--verde);
+        background: var(--branco); border-radius: 12px; cursor: pointer; text-align: left;
+        font-size: 1.05em;
+    }
+.opcoes button:hover{ background: var(--verde); color: var(--branco); }
+.opcoes button.correta{ background: var(--verde); color: var(--branco); }
+.opcoes button.errada{ background: var(--vermelho); color: var(--branco); }
+
+    /* CONQUISTAS */
+.conquista{
+        background: linear-gradient(90deg, var(--amarelo), var(--verde));
+        color: var(--preto); padding: 16px; border-radius: 12px; margin: 12px 0;
+        font-weight: bold; display: flex; align-items: center; gap: 12px; font-size: 1.05em;
+    }
+.conquista.bloqueada{ opacity: 0.35; background: #ddd; }
+</style>
+</head>
+<body>
+<div class="container">
+
+    <!-- MENU -->
+    <div id="menu" class="tela ativa">
+        <div class="card">
+            <h1>Quiz História de Moçambique 🇲🇿</h1>
+            <p><b>100 Níveis</b> | <b>5 Capítulos</b> | <b>15 Conquistas</b><br>Prove que você conhece a história do seu país!</p>
+            <button class="btn" onclick="mostrar('capitulos')">▶ Jogar</button>
+            <button class="btn btn-amarelo" onclick="mostrar('conquistas')">🏆 Conquistas</button>
+            <button class="btn btn-vermelho" onclick="resetar()">🗑️ Resetar Progresso</button>
+        </div>
+    </div>
+
+    <!-- CAPITULOS -->
+    <div id="capitulos" class="tela">
+        <div class="card">
+            <h2>Escolha um Capítulo</h2>
+            <div id="listaCap"></div>
+            <button class="btn btn-vermelho" onclick="mostrar('menu')">← Voltar</button>
+        </div>
+    </div>
+
+    <!-- JOGO -->
+    <div id="jogo" class="tela">
+        <div class="card">
+            <div class="hud">
+                <span id="hudInfo">Cap 1 - Nv 1</span>
+                <span id="hudPontos">0 pts</span>
+            </div>
+            <div class="barra"><div class="progresso" id="barra"></div></div>
+            <div id="pergunta"></div>
+            <div class="opcoes" id="opcoes"></div>
+            <button class="btn btn-vermelho" id="btnNext" disabled>Próxima →</button>
+        </div>
+    </div>
+
+    <!-- RESULTADO -->
+    <div id="resultado" class="tela">
+        <div class="card">
+            <h2 id="resTitulo"></h2>
+            <p id="resTexto"></p>
+            <div id="resEstrelas" style="font-size:3em; color:var(--amarelo); text-align:center"></div>
+            <div id="resConquista"></div>
+            <button class="btn" id="btnContinuar">Continuar</button>
+        </div>
+    </div>
+
+    <!-- CONQUISTAS -->
+    <div id="conquistas" class="tela">
+        <div class="card">
+            <h2>🏆 Galeria de Conquistas</h2>
+            <div id="listaConq"></div>
+            <button class="btn btn-vermelho" onclick="mostrar('menu')">← Voltar</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ESTADO
+const game = {
+    pontos: 0,
+    save: JSON.parse(localStorage.getItem('mzQuiz100')) || {
+        niveis: Array(100).fill(0), // 0 bloqueado, 1-3 estrelas
+        conquistas: []
+    }
+};
+
+// 5 CAPITULOS COM 20 NIVEIS CADA = 100 NIVEIS
+const CAPITULOS = [
+    {nome: "Capítulo 1: Reinos e Colonização", desc: "Século X - 1964. Mutapa, Gaza e Domínio Português"},
+    {nome: "Capítulo 2: Luta de Libertação", desc: "1964 - 1975. FRELIMO e Independência Nacional"},
+    {nome: "Capítulo 3: Moçambique Socialista", desc: "1975 - 1990. Samora, Guerra Civil e Reconstrução"},
+    {nome: "Capítulo 4: Democracia e Paz", desc: "1990 - 2010. Constituição, Eleições e Crescimento"},
+    {nome: "Capítulo 5: Moçambique do Século 21", desc: "2010 - Hoje. Gás, Desafios e Futuro"}
+];
+
+// 100 PERGUNTAS - 20 POR CAPITULO
+const PERGUNTAS = [
+    // CAP 1: 20
+    {p:"Qual foi o maior império do interior no século 15?", ops:["Gaza","Mutapa","Maravi","Sofala"], c:1},
+    {p:"Em que ano Vasco da Gama chegou à Ilha de Moçambique?", ops:["1498","1500","1505","1520"], c:0},
+    {p:"O que eram os 'prazos'?", ops:["Escolas","Grandes fazendas","Portos","Leis"], c:1},
+    {p:"Quem foi Gungunhana?", ops:["1º Presidente","Rei do Império de Gaza","Líder da FRELIMO","Explorador"], c:1},
+    {p:"O que era o 'chibalo'?", ops:["Imposto","Trabalho forçado","Dança","Tipo de casa"], c:1},
+    {p:"Qual cidade era Lourenço Marques?", ops:["Beira","Nampula","Maputo","Quelimane"], c:2},
+    {p:"Em que ano foi a Cia de Moçambique?", ops:["1888","1891","1900","1910"], c:1},
+    {p:"Principal cultura colonial?", ops:["Milho","Algodão","Arroz","Trigo"], c:1},
+    {p:"O que era 'assimilação'?", ops:["Guerra","Cidadania Portuguesa","Religião","Dança"], c:1},
+    {p:"Onde ficava Sofala?", ops:["Sul","Centro","Beira","Norte"], c:2},
+    {p:"Em que ano surgiu NESAM?", ops:["1948","1949","1950","1951"], c:1},
+    {p:"Qual porto do ouro?", ops:["Beira","Maputo","Sofala","Nacala"], c:2},
+    {p:"Quem liderou resistência em Barué?", ops:["Gungunhana","Mutambaras","Mondlane","Samora"], c:1},
+    {p:"O que era 'regedor'?", ops:["Professor","Chefe tradicional","Soldado","Padre"], c:1},
+    {p:"Em que ano foi Conferência de Berlim?", ops:["1884","1885","1890","1891"], c:1},
+    {p:"Qual rio separa MZ da Tanzânia?", ops:["Zambeze","Limpopo","Rovuma","Save"], c:2},
+    {p:"O que eram 'cipaios'?", ops:["Soldados Africanos","Professores","Padres","Comerciantes"], c:0},
+    {p:"Em que ano aboliram escravatura?", ops:["1850","1869","1888","1890"], c:1},
+    {p:"Qual era a moeda colonial?", ops:["Metical","Escudo","Real","Libra"], c:1},
+    {p:"Onde ficava capital do Império Mutapa?", ops:["Tete","Zimbabwe","Sofala","Nampula"], c:1},
+
+    // CAP 2: 20
+    {p:"Data do início da Luta Armada?", ops:["25/09/1964","25/06/1975","07/09/1974","01/05/1962"], c:0},
+    {p:"Onde fundaram a FRELIMO?", ops:["Maputo","Dar es Salaam","Lusaka","Nairóbi"], c:1},
+    {p:"1º Presidente da FRELIMO?", ops:["Samora","Eduardo Mondlane","Chissano","Dos Santos"], c:1},
+    {p:"Como morreu Mondlane?", ops:["Combate","Bomba no livro","Doença","Acidente"], c:1},
+    {p:"Quem assumiu após Mondlane?", ops:["Chissano","Samora Machel","Guebuza","Dos Santos"], c:1},
+    {p:"Ano da Revolução dos Cravos?", ops:["1973","1974","1975","1976"], c:1},
+    {p:"Onde foi Acordo de Lusaka?", ops:["Maputo","Lusaka","Lisboa","Genebra"], c:1},
+    {p:"Data do Acordo de Lusaka?", ops:["25/06/75","07/09/74","11/11/75","01/05/74"], c:1},
+    {p:"Quem assinou pela FRELIMO?", ops:["Samora","Joaquim Chissano","Mondlane","Guebuza"], c:1},
+    {p:"Data da Independência?", ops:["07/09/74","25/06/75","11/11/75","01/05/75"], c:1},
+    {p:"Significado de FRELIMO?", ops:["Frente Libertação Moçambique","Frente Revolucionária","Força Libertação","Frente Nacional"], c:0},
+    {p:"Nome do exército FRELIMO?", ops:["FPLM","FAM","FRELIMO","RENAMO"], c:0},
+    {p:"Qual base principal da FRELIMO?", ops:["Tete","Niassa","Cabo Delgado","Nampula"], c:2},
+    {p:"O que era 'Operação Nó Górdio'?", ops:["Paz","Ofensiva Portuguesa","Festa","Acordo"], c:1},
+    {p:"Em que ano morreu Samora Machel?", ops:["1984","1985","1986","1987"], c:2},
+    {p:"Onde foi treinado 1º grupo FRELIMO?", ops:["Argélia","China","URSS","Cuba"], c:0},
+    {p:"O que significa UDENAMO?", ops:["União Democrática","União Nacional","União Estudantes","União Mulheres"], c:0},
+    {p:"Presidente Portugal em 1974?", ops:["Salazar","Caetano","Spínola","Soares"], c:2},
+    {p:"País vizinho que apoiou FRELIMO?", ops:["Rodésia","Tanzânia","África do Sul","Malawi"], c:1},
+    {p:"Província que começou a luta?", ops:["Maputo","Cabo Delgado","Tete","Nampula"], c:1},
+
+    // CAP 3: 20
+    {p:"1º Presidente?", ops:["Chissano","Samora Machel","Guebuza","Nyusi"], c:1},
+    {p:"Verde na bandeira?", ops:["Sangue","Riqueza da terra","Paz","Mar"], c:1},
+    {p:"AK-47 na bandeira?", ops:["Guerra","Defesa e Vigilância","Revolução","Indústria"], c:1},
+    {p:"Enxada na bandeira?", ops:["Agricultura","Mineração","Construção","Educação"], c:0},
+    {p:"Livro na bandeira?", ops:["Educação","Religião","Justiça","Cultura"], c:0},
+    {p:"Ano início Guerra Civil?", ops:["1975","1977","1980","1982"], c:1},
+    {p:"Ano Acordo Geral de Paz?", ops:["1990","1992","1994","1996"], c:1},
+    {p:"Onde foi Acordo de Paz?", ops:["Maputo","Roma","Paris","Lusaka"], c:1},
+    {p:"2º Presidente?", ops:["Samora","Joaquim Chissano","Guebuza","Nyusi"], c:1},
+    {p:"Ano 1ª Constituição?", ops:["1975","1980","1990","1994"], c:2},
+    {p:"Estrela na bandeira?", ops:["Internacionalismo","Mar","Sol","Minerais"], c:0},
+    {p:"Lema na bandeira?", ops:["Unidade Trabalho Vigilância","Pátria Amada","Liberdade","Independência"], c:0},
+    {p:"O que eram 'aldeias comunais'?", ops:["Escolas","Assentamentos coletivos","Fábricas","Hospitais"], c:1},
+    {p:"Em que ano nacionalizaram saúde?", ops:["1975","1976","1977","1978"], c:0},
+    {p:"País que apoiou a RENAMO?", ops:["Tanzânia","Rodésia/África do Sul","Zâmbia","Malawi"], c:1},
+    {p:"Ano da nacionalização?", ops:["1974","1975","1976","1977"], c:1},
+    {p:"O que era OMM?", ops:["Organização Mulheres","Organização Militar","Organização Médica","Organização Mundial"], c:0},
+    {p:"Em que ano foi seca de 1983?", ops:["1981","1982","1983","1984"], c:2},
+    {p:"Capital econômica?", ops:["Maputo","Beira","Nampula","Matola"], c:1},
+    {p:"O que significa FPLM?", ops:["Forças Populares","Frente Popular","Força Patriótica","Federação Popular"], c:0},
+
+    // CAP 4: 20
+    {p:"Ano 1ª eleições multipartidárias?", ops:["1990","1992","1994","1996"], c:2},
+    {p:"Quem ganhou em 1994?", ops:["RENAMO","FRELIMO","MDM","UD"], c:1},
+    {p:"Moeda de 2006?", ops:["Escudo","Metical","Novo Metical","Rand"], c:2},
+    {p:"Ano entrada Commonwealth?", ops:["1992","1994","1995","1998"], c:2},
+    {p:"3º Presidente?", ops:["Chissano","Armando Guebuza","Nyusi","Samora"], c:1},
+    {p:"Ano descoberta gás Cabo Delgado?", ops:["2008","2010","2012","2014"], c:2},
+    {p:"Capital de Moçambique?", ops:["Beira","Nampula","Maputo","Matola"], c:2},
+    {p:"Quantas províncias?", ops:["10","11","12","13"], c:1},
+    {p:"Ano Ciclone Idai?", ops:["2017","2018","2019","2020"], c:2},
+    {p:"Presidente 2015-2025?", ops:["Nyusi","Guebuza","Chissano","Chapo"], c:0},
+    {p:"Significado MDM?", ops:["Mov Democrático","Mov Defesa","Mov Democrático Moçambique","Mov Nacional"], c:2},
+    {p:"Maior rio?", ops:["Limpopo","Save","Zambeze","Incomati"], c:2},
+    {p:"Em que ano entrou para CPLP?", ops:["1992","1994","1996","1998"], c:2},
+    {p:"1º partido da oposição?", ops:["MDM","RENAMO","UD","PIMO"], c:1},
+    {p:"Ano Jogos Africanos em Maputo?", ops:["2008","2011","2015","2019"], c:1},
+    {p:"O que é SINA?", ops:["Sistema Nacional","Serviço Nacional","Sistema de Água","Secretaria Nacional"], c:0},
+    {p:"Ano PARPA 1?", ops:["2001","2002","2003","2004"], c:0},
+    {p:"Cidade 'Capital do Norte'?", ops:["Beira","Nampula","Pemba","Lichinga"], c:1},
+    {p:"Em que ano foi o PARP?", ops:["2006","2007","2008","2009"], c:1},
+    {p:"O que é INGC?", ops:["Instituto Gestão Calamidades","Instituto Nacional","Instituto Geográfico","Instituto Cultura"], c:0},
+
+    // CAP 5: 20
+    {p:"Presidente eleito em 2024?", ops:["Nyusi","Guebuza","Daniel Chapo","Venâncio"], c:2},
+    {p:"Província do gás?", ops:["Nampula","Sofala","Cabo Delgado","Tete"], c:2},
+    {p:"Ano início insurgência Cabo Delgado?", ops:["2015","2017","2019","2021"], c:1},
+    {p:"O que é SADC?", ops:["Banco","Comunidade Desenvolvimento","Exército","Universidade"], c:1},
+    {p:"Língua oficial?", ops:["Inglês","Português","Xichangana","Sena"], c:1},
+    {p:"Maior barragem?", ops:["Cahora Bassa","Massingir","Corumana","Pequenos Libombos"], c:0},
+    {p:"Em que ano foi COP26?", ops:["2019","2020","2021","2022"], c:2},
+    {p:"Fronteira com quantos países?", ops:["5","6","7","8"], c:1},
+    {p:"O que é PARP?", ops:["Plano Pobreza","Partido Político","Banco","Universidade"], c:0},
+    {p:"Dia das Forças Armadas?", ops:["25 Jun","25 Set","1 Maio","7 Abril"], c:1},
+    {p:"Animal símbolo?", ops:["Leão","Elefante","Zebra","Gazela"], c:0},
+    {p:"Ano carvão em Tete?", ops:["2005","2008","2010","2012"], c:2},
+    {p:"O que é PROSAVANA?", ops:["Projeto Agrícola","Banco","Estrada","Hospital"], c:0},
+    {p:"Maior cidade?", ops:["Beira","Nampula","Maputo","Matola"], c:2},
+    {p:"Ano cimeira USA-África?", ops:["2012","2014","2016","2018"], c:1},
+    {p:"O que é AT?", ops:["Autoridade Tributária","Agência Trabalho","Assembleia Técnica","Administração Territorial"], c:0},
+    {p:"Em que ano Maputo 500 anos?", ops:["2017","2018","2019","2020"], c:1},
+    {p:"Gás principal?", ops:["Petróleo","Carvão","Gás Natural","Urânio"], c:2},
+    {p:"O que é BAÚ?", ops:["Banco","Partido Político","Universidade","Empresa"], c:1},
+    {p:"Ano ponte Maputo-Katembe?", ops:["2016","2017","2018","2019"], c:2},
+];
+
+const CONQUISTAS = [
+    {id:"p1", nome:"Primeiro Passo", desc:"Complete o Nível 1", icon:"🎯"},
+    {id:"c1", nome:"Resistente", desc:"Complete Capítulo 1", icon:"🛡️"},
+    {id:"c2", nome:"Combatente", desc:"Complete Capítulo 2", icon:"⚔️"},
+    {id:"c3", nome:"Construtor", desc:"Complete Capítulo 3", icon:"🏗️"},
+    {id:"c4", nome:"Democrata", desc:"Complete Capítulo 4", icon:"🗳️"},
+    {id:"c5", nome:"Visionário", desc:"Complete Capítulo 5", icon:"🚀"},
+    {id:"perf", nome:"Perfeccionista", desc:"Tire 3 estrelas em 30 níveis", icon:"⭐"},
+    {id:"rapido", nome:"Gênio", desc:"Acerte 25 perguntas seguidas", icon:"🧠"},
+    {id:"sabio", nome:"Sábio", desc:"Acumule 5000 pontos", icon:"📚"},
+    {id:"colecionador", nome:"Colecionador", desc:"Desbloqueie 12 conquistas", icon:"🏅"},
+    {id:"veloz", nome:"Relâmpago", desc:"Complete 15 níveis sem errar", icon:"⚡"},
+    {id:"estudioso", nome:"Estudioso", desc:"Jogue por 14 dias seguidos", icon:"📅"},
+    {id:"patriota", nome:"Patriota", desc:"Acerte 100% em 3 capítulos", icon:"🇲🇿"},
+    {id:"lenda", nome:"Lenda Viva", desc:"Faça 10000 pontos", icon:"🌟"},
+    {id:"mestre", nome:"Mestre da História", desc:"Complete todos os 100 níveis", icon:"👑"},
+];
+
+let capA=0, nvA=0, pergsNivel=[], idx=0, ptsNivel=0, acertosSeguidos=0;
+
+function mostrar(id){
+    document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));
+    document.getElementById(id).classList.add('ativa');
+    if(id==='capitulos') carregarCaps();
+    if(id==='conquistas') carregarConq();
+}
+
+function carregarCaps(){
+    let html='';
+    CAPITULOS.forEach((cap,i)=>{
+        html+=`<div class="capitulo"><h3>${cap.nome}</h3><p>${cap.desc}</p><div class="grid-niveis">`;
+        for(let n=0;n<20;n++){
+            let global = i*20+n;
+            let est = game.save.niveis[global];
+            let bloqueado = global>0 && game.save.niveis[global-1]===0;
+            html+=`<div class="nivel ${!bloqueado?'desbloqueado':''} ${est>0?'completo':''}"
+                    onclick="${!bloqueado?`iniciarNivel(${i},${n})`:''}">
+                    ${n+1}<div class="stars">${'★'.repeat(est)}</div></div>`;
+        }
+        html+=`</div></div>`;
+    });
+    document.getElementById('listaCap').innerHTML=html;
+}
+
+function iniciarNivel(cap,nv){
+    capA=cap; nvA=nv;
+    let inicio=cap*20;
+    pergsNivel=PERGUNTAS.slice(inicio,inicio+20).sort(()=>0.5-Math.random()).slice(0,5);
+    idx=0; ptsNivel=0;
+    mostrar('jogo'); carregarPerg();
+}
+
+function carregarPerg(){
+    const p=pergsNivel[idx];
+    document.getElementById('hudInfo').textContent=`Cap ${capA+1} - Nível ${nvA+1}`;
+    document.getElementById('hudPontos').textContent=`${game.pontos} pts`;
+    document.getElementById('pergunta').innerHTML=`<h3>${idx+1}. ${p.p}</h3>`;
+    let ops=p.ops.map((t,i)=>({t,c:i===p.c})).sort(()=>0.5-Math.random());
+    document.getElementById('opcoes').innerHTML=ops.map(o=>
+        `<button onclick="responder(this,${o.c})">${o.t}</button>`
+    ).join('');
+    document.getElementById('btnNext').disabled=true;
+    document.getElementById('barra').style.width=`${(idx/pergsNivel.length)*100}%`;
+}
+
+function responder(btn,cor){
+    document.querySelectorAll('#opcoes button').forEach(b=>b.disabled=true);
+    if(cor){
+        btn.classList.add('correta'); ptsNivel+=10; game.pontos+=10; acertosSeguidos++;
+    } else {
+        btn.classList.add('errada'); acertosSeguidos=0;
+    }
+    document.getElementById('btnNext').disabled=false;
+}
+
+document.getElementById('btnNext').onclick=()=>{
+    idx++;
+    if(idx<pergsNivel.length) carregarPerg();
+    else fimNivel();
+}
+
+function fimNivel(){
+    let estrelas=ptsNivel>=50?3:ptsNivel>=30?2:1;
+    let global=capA*20+nvA;
+    if(estrelas>game.save.niveis[global]) game.save.niveis[global]=estrelas;
+
+    let nova=null;
+    // CONQUISTAS
+    if(global===0 &&!tem("p1")) nova=add("p1");
+    if(nvA===19 && game.save.niveis.slice(capA*20,capA*20+20).every(e=>e>0)){
+        if(capA===0 &&!tem("c1")) nova=add("c1");
+        if(capA===1 &&!tem("c2")) nova=add("c2");
+        if(capA===2 &&!tem("c3")) nova=add("c3");
+        if(capA===3 &&!tem("c4")) nova=add("c4");
+        if(capA===4 &&!tem("c5")) nova=add("c5");
+        if(!tem("patriota")) nova=add("patriota");
+    }
+    if(game.save.niveis.filter(e=>e===3).length>=30 &&!tem("perf")) nova=add("perf");
+    if(acertosSeguidos>=25 &&!tem("rapido")) nova=add("rapido");
+    if(game.pontos>=5000 &&!tem("sabio")) nova=add("sabio");
+    if(game.save.conquistas.length>=12 &&!tem("colecionador")) nova=add("colecionador");
+    if(game.save.niveis.filter(e=>e>0).length>=15 &&!tem("veloz")) nova=add("veloz");
+    if(game.pontos>=10000 &&!tem("lenda")) nova=add("lenda");
+    if(game.save.niveis.every(e=>e>0) &&!tem("mestre")) nova=add("mestre");
+
+    salvar();
+    document.getElementById('resTitulo').textContent=`Nível ${nvA+1} Concluído!`;
+    document.getElementById('resTexto').textContent=`Você fez ${ptsNivel} pontos`;
+    document.getElementById('resEstrelas').textContent='★'.repeat(estrelas);
+    document.getElementById('resConquista').innerHTML=nova?`<div class="conquista">${nova.icon} ${nova.nome}: ${nova.desc}</div>`:'';
+    document.getElementById('btnContinuar').onclick=()=>mostrar('capitulos');
+    mostrar('resultado');
+}
+
+function tem(id){ return game.save.conquistas.includes(id); }
+function add(id){ game.save.conquistas.push(id); return CONQUISTAS.find(c=>c.id===id); }
+function salvar(){ localStorage.setItem('mzQuiz100', JSON.stringify(game.save)); }
+function resetar(){ if(confirm("Apagar todo progresso?")){localStorage.removeItem('mzQuiz100'); location.reload();} }
+
+function carregarConq(){
+    document.getElementById('listaConq').innerHTML=CONQUISTAS.map(c=>{
+        let temC=tem(c.id);
+        return `<div class="conquista ${!temC?'bloqueada':''}">${c.icon} <div><b>${c.nome}</b><br><small>${c.desc}</small></div></div>`;
+    }).join('');
+}
+</script>
+</body>
+</html>
